@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from "react";
+import { apiRequest, resolveLocalizedItem, resolveLocalizedList } from "../utils/api";
 import { useTranslation } from "react-i18next";
-import BotAssistant from "../components/bot/BotAssistant";
 
 export default function MitraPenjemput() {
   const { t, i18n } = useTranslation();
   const [jemputPerHari, setJemputPerHari] = useState(5);
   const [kgPerSesi, setKgPerSesi] = useState(10);
-  const [botFlowData, setBotFlowData] = useState(null);
 
   const potensiPenghasilan = jemputPerHari * kgPerSesi * 30 * 2000;
 
@@ -24,32 +23,7 @@ export default function MitraPenjemput() {
     .split("-")[0]
     .toLowerCase();
 
-  const apiUrl =
-    import.meta.env.VITE_API_BASE_URL ||
-    import.meta.env.VITE_API_URL ||
-    "https://api.ecocash.id/api/v1";
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-
-    const fetchBotTree = async () => {
-      try {
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL || "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(`${apiUrl}/bot/tree`);
-        if (!response.ok) throw new Error("Gagal mengambil data");
-        const result = await response.json();
-        if (result.success && result.data) {
-          setBotFlowData(result.data);
-        }
-      } catch (err) {
-        console.error("Kesalahan API Bot:", err.message);
-      }
-    };
-
-    fetchBotTree();
-  }, [apiUrl]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -90,7 +64,7 @@ export default function MitraPenjemput() {
     };
 
     try {
-      const response = await fetch(`${apiUrl}/leads`, {
+      const result = await apiRequest("/leads", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -98,12 +72,6 @@ export default function MitraPenjemput() {
         },
         body: JSON.stringify(payload),
       });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || `Gagal mendaftar (${response.status})`);
-      }
 
       setSubmitStatus("success");
       setFormData({
@@ -122,6 +90,10 @@ export default function MitraPenjemput() {
       setIsSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   return (
     <main className="w-full min-h-screen bg-white font-body text-slate-700">
@@ -459,7 +431,6 @@ export default function MitraPenjemput() {
       </section>
 
       {/* Bot Assistant */}
-      <BotAssistant botFlowData={botFlowData} />
     </main>
   );
 }

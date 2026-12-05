@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { getLocalizedFaqData } from "../../../constants/dummyData";
+import { apiRequest, resolveLocalizedList } from "../../../utils/api";
 
 export default function Faq() {
   const { t, i18n } = useTranslation();
@@ -25,23 +26,7 @@ export default function Faq() {
     const fetchFaqs = async () => {
       setLoading(true);
       try {
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL ||
-          import.meta.env.VITE_API_BASE_URL ||
-          import.meta.env.VITE_API_URL ||
-          "https://api.ecocash.id/api/v1";
-
-        // Query FAQ publik dengan parameter ?lang=
-        let response = await fetch(`${apiUrl}/faqs?lang=${currentLang}`);
-        if (response.status === 404) {
-          response = await fetch(`${apiUrl}/faq?lang=${currentLang}`);
-        }
-
-        if (!response.ok) {
-          throw new Error(`HTTP Error: ${response.status}`);
-        }
-
-        const result = await response.json();
+        let result; try { result = await apiRequest("/faqs"); } catch (e) { if (e.status === 404) result = await apiRequest("/faq"); else throw e; }
 
         if (isMounted) {
           // Normalisasi respons backend
@@ -53,8 +38,9 @@ export default function Faq() {
             ? result.data.data
             : [];
 
-          if (rawItems.length > 0) {
-            const formatted = rawItems.map((item) => ({
+          const localizedItems = resolveLocalizedList(rawItems, currentLang);
+          if (localizedItems.length > 0) {
+            const formatted = localizedItems.map((item) => ({
               id: item.id,
               q: item.question || item.q,
               a: item.answer || item.a,

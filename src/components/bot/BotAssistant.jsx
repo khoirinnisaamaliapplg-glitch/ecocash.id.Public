@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { STATIC_BOT_TREE } from "../../constants/chatbotData";
+import { apiRequest } from "../../utils/api";
 
 const handleNavigation = (url) => {
   if (!url) return;
@@ -95,15 +96,7 @@ export default function BotAssistant({ botFlowData: initialBotFlowData }) {
 
     const fetchLocalizedBotTree = async () => {
       try {
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL ||
-          import.meta.env.VITE_API_BASE_URL ||
-          import.meta.env.VITE_API_URL ||
-          "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(`${apiUrl}/bot/tree?lang=${currentLang}`);
-        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-        const result = await response.json();
+        const result = await apiRequest("/bot/tree");
 
         if (
           isMounted &&
@@ -400,7 +393,7 @@ export default function BotAssistant({ botFlowData: initialBotFlowData }) {
           </svg>
         ) : (
           <img
-            src="img/cs-new.png"
+            src="/img/cs-new.png"
             alt="CS EcoCash"
             className="w-31 h-auto cursor-pointer"
             onError={(e) => {

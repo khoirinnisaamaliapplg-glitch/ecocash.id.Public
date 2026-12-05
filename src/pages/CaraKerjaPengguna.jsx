@@ -1,56 +1,33 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import BotAssistant from "../components/bot/BotAssistant";
+import { apiRequest, resolveLocalizedList } from "../utils/api";
 
 export default function CaraKerjaPengguna() {
   const { t, i18n } = useTranslation();
-  const [botFlowData, setBotFlowData] = useState(null);
   const [materials, setMaterials] = useState({ accepted: [], rejected: [] });
 
   const currentLang = (i18n.resolvedLanguage || i18n.language || "id")
     .split("-")[0]
     .toLowerCase();
 
-  const apiUrl =
-    import.meta.env.VITE_API_BASE_URL ||
-    import.meta.env.VITE_API_URL ||
-    "https://api.ecocash.id/api/v1";
+
 
   useEffect(() => {
     window.scrollTo(0, 0);
 
-    // 1. Fetch data Bot Flow dari API
-    const fetchBotTree = async () => {
-      try {
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL || "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(`${apiUrl}/bot/tree`);
-        if (!response.ok) throw new Error("Gagal mengambil data bot");
-        const result = await response.json();
-        if (result.success && result.data) {
-          setBotFlowData(result.data);
-        }
-      } catch (err) {
-        console.error("Kesalahan API Bot:", err.message);
-      }
-    };
-
-    // 2. Fetch panduan material dari Backend PostgreSQL sesuai bahasa aktif
     const fetchMaterials = async () => {
       try {
-        const response = await fetch(`${apiUrl}/recycle-materials?lang=${currentLang}`);
-        if (!response.ok) throw new Error("Gagal mengambil materi");
-        const result = await response.json();
+        const result = await apiRequest("/recycle-materials");
         const rawItems = Array.isArray(result.data)
           ? result.data
           : Array.isArray(result.data?.items)
           ? result.data.items
           : [];
+        const localizedItems = resolveLocalizedList(rawItems, currentLang);
 
-        if (rawItems.length > 0) {
-          const acc = rawItems.filter(
+        if (localizedItems.length > 0) {
+          const acc = localizedItems.filter(
             (item) =>
               item.rawStatus === "ACCEPTED" ||
               item.status === "ACCEPTED" ||
@@ -58,7 +35,7 @@ export default function CaraKerjaPengguna() {
               item.status === "Accepted" ||
               item.status === "已接收"
           );
-          const rej = rawItems.filter(
+          const rej = localizedItems.filter(
             (item) =>
               item.rawStatus === "REJECTED" ||
               item.status === "REJECTED" ||
@@ -73,9 +50,8 @@ export default function CaraKerjaPengguna() {
       }
     };
 
-    fetchBotTree();
     fetchMaterials();
-  }, [apiUrl, currentLang]);
+  }, [currentLang]);
 
   return (
     <main className="w-full min-h-screen bg-[#fafafc] font-body text-slate-700 pb-20">
@@ -357,7 +333,6 @@ export default function CaraKerjaPengguna() {
       </section>
 
       {/* Bot Assistant */}
-      <BotAssistant botFlowData={botFlowData} />
     </main>
   );
 }
