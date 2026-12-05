@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { apiRequest, resolveLocalizedItem, resolveLocalizedList } from "../utils/api";
 import { useTranslation } from "react-i18next";
 import { MATERIAL_DATA } from "../constants/dummyData";
-import BotAssistant from "../components/bot/BotAssistant";
 
 export default function PanduanMaterial() {
   const { t, i18n } = useTranslation();
@@ -10,39 +10,13 @@ export default function PanduanMaterial() {
   const [searchResults, setSearchResults] = useState([]);
   const [loadingDefault, setLoadingDefault] = useState(true);
   const [searching, setSearching] = useState(false);
-  const [botFlowData, setBotFlowData] = useState(null);
 
   const currentLang = (i18n.resolvedLanguage || i18n.language || "id")
     .split("-")[0]
     .toLowerCase();
 
-  const apiUrl =
-    import.meta.env.VITE_API_BASE_URL ||
-    import.meta.env.VITE_API_URL ||
-    "https://api.ecocash.id/api/v1";
 
   // 1. Scroll ke atas & Fetch data Bot Flow
-  useEffect(() => {
-    window.scrollTo(0, 0);
-
-    const fetchBotTree = async () => {
-      try {
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL || "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(`${apiUrl}/bot/tree`);
-        if (!response.ok) throw new Error("Gagal mengambil data bot");
-        const result = await response.json();
-        if (result.success && result.data) {
-          setBotFlowData(result.data);
-        }
-      } catch (err) {
-        console.error("Kesalahan API Bot:", err.message);
-      }
-    };
-
-    fetchBotTree();
-  }, [apiUrl]);
 
   // 2. Fetch seluruh panduan material saat halaman dimuat & saat bahasa berganti
   useEffect(() => {
@@ -51,15 +25,7 @@ export default function PanduanMaterial() {
     const fetchDefaultMaterials = async () => {
       setLoadingDefault(true);
       try {
-        const response = await fetch(
-          `${apiUrl}/recycle-materials?lang=${currentLang}`
-        );
-
-        if (!response.ok) {
-          throw new Error(`HTTP Error: ${response.status}`);
-        }
-
-        const result = await response.json();
+        const result = await apiRequest("/recycle-materials");
         const rawItems = Array.isArray(result.data)
           ? result.data
           : Array.isArray(result.data?.items)
@@ -67,8 +33,9 @@ export default function PanduanMaterial() {
           : [];
 
         if (isMounted) {
-          if (rawItems.length > 0) {
-            setDefaultMaterials(rawItems);
+          const localizedItems = resolveLocalizedList(rawItems, currentLang);
+          if (localizedItems.length > 0) {
+            setDefaultMaterials(localizedItems);
           } else {
             setDefaultMaterials(MATERIAL_DATA);
           }
@@ -91,7 +58,7 @@ export default function PanduanMaterial() {
     return () => {
       isMounted = false;
     };
-  }, [currentLang, apiUrl]);
+  }, [currentLang]);
 
   // 3. Logika Pencarian Dinamis (Backend JSONB Query)
   useEffect(() => {
@@ -104,15 +71,7 @@ export default function PanduanMaterial() {
     setSearching(true);
     const debounceTimer = setTimeout(async () => {
       try {
-        const response = await fetch(
-          `${apiUrl}/recycle-materials?lang=${currentLang}&search=${encodeURIComponent(
-            searchQuery.trim()
-          )}`
-        );
-
-        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-
-        const result = await response.json();
+        const result = await apiRequest(`/recycle-materials?search=${encodeURIComponent(searchQuery.trim())}`);
         const rawItems = Array.isArray(result.data)
           ? result.data
           : Array.isArray(result.data?.items)
@@ -146,7 +105,7 @@ export default function PanduanMaterial() {
     }, 300);
 
     return () => clearTimeout(debounceTimer);
-  }, [searchQuery, currentLang, apiUrl, defaultMaterials]);
+  }, [searchQuery, currentLang, defaultMaterials]);
 
   // Pisahkan material yang diterima dan ditolak untuk tampilan default
   const { acceptedList, rejectedList } = useMemo(() => {
@@ -170,6 +129,10 @@ export default function PanduanMaterial() {
 
     return { acceptedList: accepted, rejectedList: rejected };
   }, [defaultMaterials]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   return (
     <main className="w-full min-h-screen bg-[#fafafc] font-body text-slate-700">
@@ -501,7 +464,6 @@ export default function PanduanMaterial() {
       </section>
 
       {/* Bot Assistant */}
-      <BotAssistant botFlowData={botFlowData} />
     </main>
   );
 }

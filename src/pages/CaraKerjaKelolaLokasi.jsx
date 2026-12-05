@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { apiRequest, resolveLocalizedItem, resolveLocalizedList } from "../utils/api";
 import { useTranslation } from "react-i18next";
-import BotAssistant from "../components/bot/BotAssistant";
 
 export default function CaraKerjaKelolaLokasi() {
   const { t, i18n } = useTranslation();
@@ -13,38 +13,12 @@ export default function CaraKerjaKelolaLokasi() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null); // 'success' | 'error' | null
   const [errorMessage, setErrorMessage] = useState("");
-  const [botFlowData, setBotFlowData] = useState(null);
 
   const currentLang = (i18n.resolvedLanguage || i18n.language || "id")
     .split("-")[0]
     .toLowerCase();
 
-  const apiUrl =
-    import.meta.env.VITE_API_BASE_URL ||
-    import.meta.env.VITE_API_URL ||
-    "https://api.ecocash.id/api/v1";
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-
-    const fetchBotTree = async () => {
-      try {
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL || "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(`${apiUrl}/bot/tree`);
-        if (!response.ok) throw new Error("Gagal mengambil data");
-        const result = await response.json();
-        if (result.success && result.data) {
-          setBotFlowData(result.data);
-        }
-      } catch (err) {
-        console.error("Kesalahan API Bot:", err.message);
-      }
-    };
-
-    fetchBotTree();
-  }, [apiUrl]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -89,22 +63,10 @@ export default function CaraKerjaKelolaLokasi() {
     };
 
     try {
-      const response = await fetch(`${apiUrl}/leads`, {
+      const result = await apiRequest("/leads", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept-Language": currentLang,
-        },
         body: JSON.stringify(payload),
       });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.message || `Gagal mengirim pengajuan (HTTP ${response.status})`
-        );
-      }
 
       setSubmitStatus("success");
       setFormData({
@@ -124,6 +86,10 @@ export default function CaraKerjaKelolaLokasi() {
       setIsSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   return (
     <main className="w-full min-h-screen bg-white font-body text-slate-700">
@@ -439,7 +405,6 @@ export default function CaraKerjaKelolaLokasi() {
       </section>
 
       {/* Bot Assistant */}
-      <BotAssistant botFlowData={botFlowData} />
     </main>
   );
 }

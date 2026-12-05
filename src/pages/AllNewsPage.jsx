@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useMemo } from "react";
+import { apiRequest, resolveLocalizedItem, resolveLocalizedList } from "../utils/api";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getLocalizedNewsList } from "../constants/dummyData";
-import BotAssistant from "../components/bot/BotAssistant";
 
 // Helper Parser URL Gambar Cloudinary
 const resolveImageUrl = (item) => {
@@ -41,33 +41,9 @@ export default function AllNewsPage() {
   const [latestNews, setLatestNews] = useState(() => initialData.slice(0, 3));
   const [totalPages, setTotalPages] = useState(() => Math.ceil(initialData.length / itemsPerPage) || 1);
   const [loading, setLoading] = useState(false);
-  const [botFlowData, setBotFlowData] = useState(null);
 
-  const apiUrl =
-    import.meta.env.VITE_API_URL_LOCAL ||
-    import.meta.env.VITE_API_BASE_URL ||
-    import.meta.env.VITE_API_URL ||
-    "https://api.ecocash.id/api/v1";
 
   // 1. Fetch Bot Assistant Flow Tree
-  useEffect(() => {
-    window.scrollTo(0, 0);
-
-    const fetchBotTree = async () => {
-      try {
-        const response = await fetch(`${apiUrl}/bot/tree?lang=${currentLang}`);
-        if (!response.ok) throw new Error("Gagal mengambil data bot");
-        const result = await response.json();
-        if (result.success && result.data) {
-          setBotFlowData(result.data);
-        }
-      } catch (err) {
-        console.error("Kesalahan API Bot:", err.message);
-      }
-    };
-
-    fetchBotTree();
-  }, [apiUrl, currentLang]);
 
   // 2. Fetch Artikel dari Backend dengan Dukungan Multibahasa & Search
   useEffect(() => {
@@ -106,19 +82,17 @@ export default function AllNewsPage() {
           queryParams.append("search", searchQuery.trim());
         }
 
-        const response = await fetch(`${apiUrl}/news?${queryParams.toString()}`);
-        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-
-        const result = await response.json();
+        const result = await apiRequest(`/news?${queryParams.toString()}`);
 
         if (isMounted) {
           const rawItems = Array.isArray(result.data)
             ? result.data
             : result.data?.items || [];
-          const meta = result.data?.meta || {};
+          const localizedItems = resolveLocalizedList(rawItems, currentLang);
+          const meta = result.meta || result.data?.meta || {};
 
-          if (rawItems.length > 0) {
-            const formatted = rawItems.map((item) => ({
+          if (localizedItems.length > 0) {
+            const formatted = localizedItems.map((item) => ({
               id: item.id,
               slug: item.slug,
               title: item.title,
@@ -160,7 +134,7 @@ export default function AllNewsPage() {
     return () => {
       isMounted = false;
     };
-  }, [apiUrl, currentLang, currentPage, searchQuery, t]);
+  }, [currentLang, currentPage, searchQuery, t]);
 
   const handleSearchChange = (e) => {
     setSearchQuery(e.target.value);
@@ -170,6 +144,10 @@ export default function AllNewsPage() {
   const paginate = (pageNumber) => setCurrentPage(pageNumber);
   const prevPage = () => setCurrentPage((prev) => Math.max(prev - 1, 1));
   const nextPage = () => setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   return (
     <main className="w-full min-h-screen bg-[#fafafc] font-body text-slate-700 pb-20">
@@ -464,7 +442,6 @@ export default function AllNewsPage() {
       </section>
 
       {/* Bot Assistant */}
-      <BotAssistant botFlowData={botFlowData} />
     </main>
   );
 }

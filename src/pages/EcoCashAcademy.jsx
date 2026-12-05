@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { apiRequest, resolveLocalizedItem, resolveLocalizedList } from "../utils/api";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getLocalizedArticles } from "../constants/dummyData";
-import BotAssistant from "../components/bot/BotAssistant";
 
 // Gambar fallback aman yang sudah terbukti ada di repositori
 const SAFE_FALLBACK_IMG = "/img/hero-news.jpg";
@@ -44,11 +44,6 @@ export default function EcoCashAkademi() {
   const [articles, setArticles] = useState(() => getLocalizedArticles(currentLang));
   const [loading, setLoading] = useState(false);
 
-  const apiUrl =
-    import.meta.env.VITE_API_URL_LOCAL ||
-    import.meta.env.VITE_API_BASE_URL ||
-    import.meta.env.VITE_API_URL ||
-    "https://api.ecocash.id/api/v1";
 
   // Reset kategori saat bahasa berubah
   useEffect(() => {
@@ -68,24 +63,16 @@ export default function EcoCashAkademi() {
     const fetchAcademyArticles = async () => {
       setLoading(true);
       try {
-        const response = await fetch(
-          `${apiUrl}/news?lang=${currentLang}&contentType=ACADEMY&limit=12`,
-          { signal: abortController.signal }
-        );
-
-        if (!response.ok) {
-          throw new Error(`HTTP Error: ${response.status}`);
-        }
-
-        const result = await response.json();
+        const result = await apiRequest("/news?contentType=ACADEMY&limit=12", { signal: abortController.signal });
 
         if (isMounted) {
           const rawItems = Array.isArray(result.data)
             ? result.data
             : result.data?.items || [];
 
-          if (rawItems.length > 0) {
-            const formatted = rawItems.map((item) => ({
+          const localizedItems = resolveLocalizedList(rawItems, currentLang);
+          if (localizedItems.length > 0) {
+            const formatted = localizedItems.map((item) => ({
               id: item.id,
               slug: item.slug,
               title: item.title,
@@ -121,7 +108,7 @@ export default function EcoCashAkademi() {
       isMounted = false;
       abortController.abort();
     };
-  }, [apiUrl, currentLang]);
+  }, [currentLang]);
 
   // Daftar kategori dinamis
   const categoriesList = useMemo(() => {
@@ -145,7 +132,7 @@ export default function EcoCashAkademi() {
     setSubscribeMessage("");
 
     try {
-      const response = await fetch(`${apiUrl}/leads/newsletter`, {
+      const result = await apiRequest("/leads/newsletter", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -153,12 +140,6 @@ export default function EcoCashAkademi() {
         },
         body: JSON.stringify({ email: email.trim() }),
       });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || `Gagal berlangganan (HTTP ${response.status})`);
-      }
 
       setSubscribeStatus("success");
       setSubscribeMessage(
@@ -373,7 +354,6 @@ export default function EcoCashAkademi() {
       </section>
 
       {/* Bot Assistant (Mengelola State Sendiri Secara Mandiri) */}
-      <BotAssistant />
     </main>
   );
 }

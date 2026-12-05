@@ -1,46 +1,20 @@
 import React, { useState, useEffect } from "react";
+import { apiRequest, resolveLocalizedItem, resolveLocalizedList } from "../utils/api";
 import { useTranslation } from "react-i18next";
 import { CUSTOMER_STORIES } from "../constants/dummyData";
-import BotAssistant from "../components/bot/BotAssistant";
 
 export default function CustomerStoriesPage() {
   const { t, i18n } = useTranslation();
 
   // 1. Inisialisasi LANGSUNG dengan data dummy agar tidak pernah blank sedetik pun
   const [stories, setStories] = useState(CUSTOMER_STORIES);
-  const [botFlowData, setBotFlowData] = useState(null);
 
   const currentLang = (i18n.resolvedLanguage || i18n.language || "id")
     .split("-")[0]
     .toLowerCase();
 
-  const apiUrl =
-    import.meta.env.VITE_API_BASE_URL ||
-    import.meta.env.VITE_API_URL ||
-    "https://api.ecocash.id/api/v1";
 
   // 2. Fetch Bot Tree
-  useEffect(() => {
-    window.scrollTo(0, 0);
-
-    const fetchBotTree = async () => {
-      try {
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL || "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(`${apiUrl}/bot/tree`);
-        if (!response.ok) throw new Error("Gagal mengambil data bot");
-        const result = await response.json();
-        if (result.success && result.data) {
-          setBotFlowData(result.data);
-        }
-      } catch (err) {
-        console.error("Kesalahan API Bot:", err.message);
-      }
-    };
-
-    fetchBotTree();
-  }, [apiUrl]);
 
   // 3. Stale-While-Revalidate: Background fetch tanpa mematikan UI yang ada
   useEffect(() => {
@@ -48,15 +22,7 @@ export default function CustomerStoriesPage() {
 
     const fetchTestimonials = async () => {
       try {
-        const response = await fetch(
-          `${apiUrl}/testimonials?lang=${currentLang}`
-        );
-
-        if (!response.ok) {
-          throw new Error(`HTTP Error: ${response.status}`);
-        }
-
-        const result = await response.json();
+        const result = await apiRequest("/testimonials");
         const rawList = Array.isArray(result.data)
           ? result.data
           : Array.isArray(result.data?.items)
@@ -64,8 +30,9 @@ export default function CustomerStoriesPage() {
           : [];
 
         if (isMounted) {
-          if (rawList.length > 0) {
-            const formatted = rawList.map((item, index) => ({
+          const localizedList = resolveLocalizedList(rawList, currentLang);
+          if (localizedList.length > 0) {
+            const formatted = localizedList.map((item, index) => ({
               id: item.id || index + 1,
               name: item.author || item.name || "Mitra EcoCash",
               role: item.role || item.position || "Partner",
@@ -99,7 +66,11 @@ export default function CustomerStoriesPage() {
     return () => {
       isMounted = false;
     };
-  }, [currentLang, apiUrl]);
+  }, [currentLang]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   return (
     <main className="w-full min-h-screen font-body text-slate-700">
@@ -215,8 +186,6 @@ export default function CustomerStoriesPage() {
         </div>
       </section>
 
-      {/* Bot Assistant (Komponen dengan huruf kapital 'BotAssistant') */}
-      <BotAssistant botFlowData={botFlowData} />
     </main>
   );
 }

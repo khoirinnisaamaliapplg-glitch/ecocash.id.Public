@@ -6,6 +6,7 @@ import Home from "./pages/Home";
 import RequestRvm from "./pages/RequestRvm";
 import NewsDetail from "./pages/NewsDetail";
 import Footer from "./components/layout/Footer";
+import BotAssistant from "./components/bot/BotAssistant";
 import DaftarKemitraan from "./pages/DaftarKemitraan";
 import IndustriRecyler from "./pages/IndustriRecyler";
 import BankSampah from "./pages/BankSampah";
@@ -97,6 +98,7 @@ export default function App() {
           </Routes>
         </div>
         <Footer />
+        <BotAssistant />
       </div>
     </Router>
   );

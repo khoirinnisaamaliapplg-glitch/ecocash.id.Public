@@ -1,37 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import BotAssistant from "../components/bot/BotAssistant";
 
 export default function IndustriRecyler() {
   const { t } = useTranslation();
-  const [botFlowData, setBotFlowData] = useState(null);
+
 
   useEffect(() => {
     window.scrollTo(0, 0);
-
-    const fetchBotTree = async () => {
-      try {
-        const apiUrl =
-          import.meta.env.VITE_API_BASE_URL ||
-          import.meta.env.VITE_API_URL ||
-          "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(`${apiUrl}/bot/tree`);
-
-        if (!response.ok) throw new Error("Gagal mengambil data");
-
-        const result = await response.json();
-
-        if (result.success && result.data) {
-          setBotFlowData(result.data);
-        }
-      } catch (err) {
-        console.error("Kesalahan API Bot:", err.message);
-      }
-    };
-
-    fetchBotTree();
   }, []);
 
   return (
@@ -212,7 +188,6 @@ export default function IndustriRecyler() {
       </section>
 
       {/* Bot Assistant */}
-      <BotAssistant botFlowData={botFlowData} />
     </main>
   );
 }

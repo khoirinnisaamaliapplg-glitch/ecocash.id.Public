@@ -4,6 +4,7 @@ import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useTranslation } from "react-i18next";
+import { apiRequest } from "../../../utils/api";
 import { LOCATION_DATA } from "../../../constants/dummyData";
 
 const customMarkerIcon = new L.divIcon({
@@ -50,26 +51,7 @@ export default function LocationMap() {
       try {
         setIsLoading(true);
 
-        // Selaras dengan develop: Dukung VITE_API_URL_LOCAL
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL ||
-          import.meta.env.VITE_API_BASE_URL ||
-          import.meta.env.VITE_API_URL ||
-          "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(`${apiUrl}/machines/public?lang=${currentLang}`, {
-          signal: abortController.signal,
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(t("locationMap.fetchError", "Gagal memuat data lokasi mesin RVM."));
-        }
-
-        const result = await response.json();
+        const result = await apiRequest("/machines/public", { signal: abortController.signal });
 
         // Validasi respon API
         if (result.success && Array.isArray(result.data) && result.data.length > 0) {
