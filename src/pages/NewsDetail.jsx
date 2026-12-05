@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { newsList } from "../constants/dummyData";
-import BotAssistant from "../components/bot/BotAssistant";
+import { apiRequest, resolveLocalizedItem } from "../utils/api";
 
 export default function NewsDetail() {
   const { id } = useParams();
@@ -11,70 +11,42 @@ export default function NewsDetail() {
 
   const [newsItem, setNewsItem] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [botFlowData, setBotFlowData] = useState(null);
 
   const currentLang = (i18n.resolvedLanguage || i18n.language || "id")
     .split("-")[0]
     .toLowerCase();
 
-  const apiUrl =
-    import.meta.env.VITE_API_BASE_URL ||
-    import.meta.env.VITE_API_URL ||
-    "https://api.ecocash.id/api/v1";
 
   // Auto scroll ke atas setiap kali parameter id atau bahasa berubah
   useEffect(() => {
     window.scrollTo(0, 0);
 
-    // 1. Fetch data Bot Flow
-    const fetchBotTree = async () => {
-      try {
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL || "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(`${apiUrl}/bot/tree`);
-        if (!response.ok) throw new Error("Gagal mengambil data bot");
-        const result = await response.json();
-        if (result.success && result.data) {
-          setBotFlowData(result.data);
-        }
-      } catch (err) {
-        console.error("Kesalahan API Bot:", err.message);
-      }
-    };
-
-    // 2. Fetch Detail Artikel dari Backend (Mendukung ID Numerik maupun Slug)
     const fetchNewsDetail = async () => {
       setLoading(true);
       try {
-        const response = await fetch(`${apiUrl}/news/${id}?lang=${currentLang}`);
-
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success && result.data) {
-            const data = result.data;
-            setNewsItem({
-              id: data.id,
-              slug: data.slug,
-              title: data.title,
-              category: data.category || "Berita",
-              author: data.author?.name || data.author || "EcoCash Editorial Team",
-              date: data.createdAt
-                ? new Date(data.createdAt).toLocaleDateString(
-                    currentLang === "en" ? "en-US" : currentLang === "zh" ? "zh-CN" : "id-ID",
-                    { year: "numeric", month: "long", day: "numeric" }
-                  )
-                : "",
-              img: data.imageUrl || "/img/hero-news.jpg",
-              content: data.content || data.excerpt || "",
-            });
-            return;
-          }
+        const result = await apiRequest(`/news/${id}`);
+        if (result?.success && result.data) {
+          const data = resolveLocalizedItem(result.data, currentLang);
+          setNewsItem({
+            id: data.id,
+            slug: data.slug,
+            title: data.title,
+            category: data.category || "Berita",
+            author: data.author?.name || data.author || "EcoCash Editorial Team",
+            date: data.createdAt
+              ? new Date(data.createdAt).toLocaleDateString(
+                  currentLang === "en" ? "en-US" : currentLang === "zh" ? "zh-CN" : "id-ID",
+                  { year: "numeric", month: "long", day: "numeric" }
+                )
+              : "",
+            img: data.imageUrl || "/img/hero-news.jpg",
+            content: data.content || data.excerpt || "",
+          });
+          return;
         }
         throw new Error("Artikel tidak ditemukan di backend API");
       } catch (err) {
         console.warn("[NewsDetail] Menggunakan fallback data lokal:", err.message);
-        // Fallback ke dummyData jika backend gagal atau offline
         const parsedId = parseInt(id, 10);
         const fallback = newsList.find(
           (item) => item.id === parsedId || item.slug === id
@@ -85,9 +57,8 @@ export default function NewsDetail() {
       }
     };
 
-    fetchBotTree();
     fetchNewsDetail();
-  }, [id, currentLang, apiUrl]);
+  }, [id, currentLang]);
 
   // Tampilan Skeleton saat data sedang dimuat
   if (loading) {
@@ -236,7 +207,6 @@ export default function NewsDetail() {
       </article>
 
       {/* Bot Assistant */}
-      <BotAssistant botFlowData={botFlowData} />
     </main>
   );
 }

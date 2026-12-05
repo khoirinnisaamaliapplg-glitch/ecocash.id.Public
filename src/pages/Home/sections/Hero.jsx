@@ -1,35 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import BotAssistant from "../../../components/bot/BotAssistant";
 
 export default function Hero() {
   const { t } = useTranslation();
-  const [botFlowData, setBotFlowData] = useState(null);
 
-  useEffect(() => {
-    const fetchBotTree = async () => {
-      try {
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL ||
-          import.meta.env.VITE_API_BASE_URL ||
-          import.meta.env.VITE_API_URL ||
-          "https://api.ecocash.id/api/v1";
-        const response = await fetch(`${apiUrl}/bot/tree`);
-
-        if (!response.ok) throw new Error("Gagal mengambil data");
-
-        const result = await response.json();
-
-        if (result.success && result.data) {
-          setBotFlowData(result.data);
-        }
-      } catch (err) {
-        console.error("Kesalahan API Bot:", err);
-      }
-    };
-
-    fetchBotTree();
-  }, []);
 
   return (
     <section className="relative w-full overflow-hidden bg-white min-h-[85vh] lg:min-h-[90vh] flex items-center pt-24 pb-12 lg:pt-0 lg:pb-0">
@@ -123,7 +97,6 @@ export default function Hero() {
         </div>
       </div>
 
-      <BotAssistant botFlowData={botFlowData} />
     </section>
   );
 }

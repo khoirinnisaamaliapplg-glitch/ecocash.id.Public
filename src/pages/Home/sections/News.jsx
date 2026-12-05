@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getLocalizedNewsList } from "../../../constants/dummyData";
+import { apiRequest, resolveLocalizedList } from "../../../utils/api";
 
 // Helper Parser URL Gambar Cloudinary & Eksternal
 const resolveImageUrl = (item) => {
@@ -43,29 +44,16 @@ export default function News() {
     const fetchArticles = async () => {
       setLoading(true);
       try {
-        const apiUrl =
-          import.meta.env.VITE_API_URL_LOCAL ||
-          import.meta.env.VITE_API_BASE_URL ||
-          import.meta.env.VITE_API_URL ||
-          "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(
-          `${apiUrl}/news?lang=${currentLang}&contentType=NEWS&limit=6`
-        );
-
-        if (!response.ok) {
-          throw new Error(`HTTP Error: ${response.status}`);
-        }
-
-        const result = await response.json();
+        const result = await apiRequest("/news?contentType=NEWS&limit=6");
 
         if (isMounted) {
           const rawItems = Array.isArray(result.data)
             ? result.data
             : result.data?.items || [];
 
-          if (rawItems.length > 0) {
-            const normalized = rawItems.map((item) => ({
+          const localizedItems = resolveLocalizedList(rawItems, currentLang);
+          if (localizedItems.length > 0) {
+            const normalized = localizedItems.map((item) => ({
               id: item.id,
               slug: item.slug,
               title: item.title,

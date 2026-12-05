@@ -1,40 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import BotAssistant from "../components/bot/BotAssistant";
 
 export default function KalkulatorKarbon() {
   const { t } = useTranslation();
   const [pet, setPet] = useState(0);
   const [can, setCan] = useState(0);
   const [glass, setGlass] = useState(0);
-  const [botFlowData, setBotFlowData] = useState(null);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-
-    const fetchBotTree = async () => {
-      try {
-        const apiUrl =
-          import.meta.env.VITE_API_BASE_URL ||
-          import.meta.env.VITE_API_URL ||
-          "https://api.ecocash.id/api/v1";
-
-        const response = await fetch(`${apiUrl}/bot/tree`);
-
-        if (!response.ok) throw new Error("Gagal mengambil data");
-
-        const result = await response.json();
-
-        if (result.success && result.data) {
-          setBotFlowData(result.data);
-        }
-      } catch (err) {
-        console.error("Kesalahan API Bot:", err.message);
-      }
-    };
-
-    fetchBotTree();
-  }, []);
 
   // Logika Perhitungan saintifik daur ulang
   const weight = pet * 0.02 + can * 0.015 + glass * 0.2;
@@ -47,6 +19,10 @@ export default function KalkulatorKarbon() {
   const shareText = encodeURIComponent(
     `Saya telah menghemat ${co2.toFixed(1)} kg CO2e dan ${energy.toFixed(1)} kWh energi dengan mendaur ulang bersama EcoCash.id! Hitung kontribusimu juga di https://ecocash.id/kalkulator-karbon`
   );
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   return (
     <main className="w-full min-h-screen bg-white font-body text-slate-700">
@@ -311,7 +287,6 @@ export default function KalkulatorKarbon() {
       </section>
 
       {/* Bot Assistant */}
-      <BotAssistant botFlowData={botFlowData} />
     </main>
   );
 }
